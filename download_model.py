@@ -1,43 +1,53 @@
 """
 模型下载脚本 — 容器启动时自动检查并下载缺失的模型
 
-- SenseVoiceSmall: 语音识别模型 (from ModelScope)
-- FSMN-VAD: 语音活动检测模型 (from ModelScope)
+- SenseVoice ONNX (int8): sherpa-onnx 推理（~230MB）
+- FSMN-VAD: FunASR 语音活动检测
 """
 import os
 import sys
+import tarfile
+import urllib.request
 from pathlib import Path
 
 MODELS_DIR = Path("/app/models")
-SENSE_VOICE_DIR = MODELS_DIR / "SenseVoiceSmall"
+
+# sherpa-onnx SenseVoice 模型
+ONNX_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2"
+ONNX_DIR = MODELS_DIR / "sherpa-onnx-sense-voice"
+ONNX_FILES = ["model.int8.onnx", "tokens.txt"]
 
 
-def download_sensevoice():
-    """下载 SenseVoiceSmall 模型"""
-    model_files = [
-        "model.pt",
-        "configuration.json",
-        "config.yaml",
-        "chn_jpn_yue_eng_ko_spectok.bpe.model",
-        "am.mvn",
-    ]
-    existing = [f for f in model_files if (SENSE_VOICE_DIR / f).exists()]
-    if len(existing) >= 4:
-        print(f"[模型] SenseVoiceSmall 已存在 ({len(existing)} 个文件)，跳过下载")
+def download_onnx_model():
+    """下载 sherpa-onnx SenseVoice 模型（int8 量化，~230MB）"""
+    if all((ONNX_DIR / f).exists() for f in ONNX_FILES):
+        print(f"[模型] ONNX SenseVoice 已存在，跳过下载")
         return True
 
-    print("[模型] SenseVoiceSmall 未下载，开始从 ModelScope 下载...")
+    print(f"[模型] 下载 ONNX SenseVoice 模型 (~230MB)...")
+    ONNX_DIR.mkdir(parents=True, exist_ok=True)
+
+    archive = MODELS_DIR / "sense_voice_onnx.tar.bz2"
     try:
-        from modelscope import snapshot_download
-        snapshot_download(
-            "iic/SenseVoiceSmall",
-            cache_dir=str(MODELS_DIR),
-            local_dir=str(SENSE_VOICE_DIR),
-        )
-        print("[模型] SenseVoiceSmall 下载完成")
+        urllib.request.urlretrieve(ONNX_URL, archive)
+        print("[模型] 解压中...")
+        with tarfile.open(archive, "r:bz2") as tar:
+            # 提取到临时位置，再移动文件
+            members = tar.getmembers()
+            prefix = members[0].name.split("/")[0] if members else ""
+            for member in members:
+                if member.name.endswith("model.int8.onnx") or member.name.endswith("tokens.txt"):
+                    member.name = os.path.basename(member.name)
+                    tar.extract(member, ONNX_DIR)
+        archive.unlink()
+        print("[模型] ONNX SenseVoice 下载完成")
+        for f in os.listdir(ONNX_DIR):
+            print(f"  {f}: {os.path.getsize(ONNX_DIR / f) / 1024 / 1024:.1f}MB")
         return True
     except Exception as e:
-        print(f"[模型] SenseVoiceSmall 下载失败: {e}")
+        print(f"[模型] ONNX 下载失败: {e}")
+        if archive.exists():
+            archive.unlink()
         return False
 
 
@@ -51,14 +61,7 @@ def download_vad():
     print("[模型] 预下载 FSMN-VAD 模型...")
     try:
         from funasr import AutoModel
-        model = AutoModel(
-            model="fsmn-vad",
-            disable_update=True,
-            hub="ms",
-            device="cpu",
-        )
-        dummy_input = os.path.join(os.path.dirname(__file__), "temp")
-        os.makedirs(dummy_input, exist_ok=True)
+        AutoModel(model="fsmn-vad", disable_update=True, hub="ms", device="cpu")
         print("[模型] FSMN-VAD 模型缓存完成")
         return True
     except Exception as e:
@@ -72,13 +75,8 @@ def main():
     print("=" * 50)
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    SENSE_VOICE_DIR.mkdir(parents=True, exist_ok=True)
 
-    success = download_sensevoice()
-    if not success:
-        print("[模型] 警告: SenseVoiceSmall 下载失败，ASR 功能可能不可用")
-        # 不退出，让应用仍然启动（可能是首次运行，网络问题等）
-
+    download_onnx_model()
     download_vad()
 
     print("[模型] 模型检查完成")
