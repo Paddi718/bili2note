@@ -104,10 +104,14 @@ class LLMSummarizer:
                     {"role": "user", "content": user_prompt}
                 ],
                 temperature=0.7,
-                max_tokens=1500
+                max_tokens=8192
             )
 
             result_text = response.choices[0].message.content.strip()
+            # 检查是否被截断（finish_reason == "length"）
+            finish = response.choices[0].finish_reason
+            if finish == "length":
+                print("[LLM] 警告: 输出被 max_tokens 截断，结果可能不完整")
 
             # 解析 JSON 结果
             import json
@@ -127,15 +131,77 @@ class LLMSummarizer:
                     "keywords": result.get("keywords", [])
                 }
             except json.JSONDecodeError:
-                # 如果无法解析 JSON，返回原始文本
+                # JSON 解析失败（通常是被截断），尝试修复
+                print("[LLM] JSON 解析失败，尝试修复截断...")
+                fixed = self._try_fix_truncated_json(result_text)
+                if fixed:
+                    return fixed
+
+                # 最终回退：把结果当纯文本显示
+                clean_text = result_text
+                for marker in ["```json", "```", "```JSON"]:
+                    clean_text = clean_text.replace(marker, "")
                 return {
                     "title": "笔记",
-                    "sections": [{"name": "内容记录", "items": [result_text]}],
+                    "sections": [{"name": "内容记录", "items": [clean_text.strip()]}],
                     "keywords": []
                 }
 
         except Exception as e:
             raise RuntimeError(f"调用大模型失败: {str(e)}")
+
+    def _try_fix_truncated_json(self, text: str) -> dict:
+        """尝试修复被截断的 JSON 响应"""
+        import json
+
+        # 提取 JSON 部分
+        json_str = text
+        for marker in ["```json", "```JSON", "```"]:
+            if marker in json_str:
+                json_str = json_str.split(marker)[1]
+                if marker != "```":
+                    json_str = json_str.split("```")[0] if "```" in json_str else json_str
+                break
+
+        json_str = json_str.strip()
+
+        # 尝试补全截断的 JSON
+        # 方案1: 删除最后一个不完整的 entry 后补上闭合
+        if json_str.endswith('"') or json_str.endswith(']') or json_str.endswith('}'):
+            pass  # 看起来完整，直接试
+        else:
+            # 找到最后一个完整的 item 结束位置
+            last_complete = max(
+                json_str.rfind('"}],'),
+                json_str.rfind('"}]'),
+                json_str.rfind(']'),
+                -1
+            )
+            if last_complete > 0:
+                # 回退到最后一个完整结构
+                if json_str[last_complete] in (']', ','):
+                    cut = json_str.rfind('"items": [')
+                    if cut > 0:
+                        json_str = json_str[:last_complete + 1]
+                    else:
+                        json_str = json_str[:last_complete + 1]
+                json_str = json_str.rstrip(',') + '\n    ]\n  }'
+
+        # 确保 JSON 结构闭合
+        open_braces = json_str.count('{') - json_str.count('}')
+        open_brackets = json_str.count('[') - json_str.count(']')
+        json_str += ']' * open_brackets + '}' * open_braces
+
+        try:
+            result = json.loads(json_str)
+            print("[LLM] JSON 修复成功")
+            return {
+                "title": result.get("title", "笔记"),
+                "sections": result.get("sections", []),
+                "keywords": result.get("keywords", [])
+            }
+        except json.JSONDecodeError:
+            return None
 
     def chat(
         self,
