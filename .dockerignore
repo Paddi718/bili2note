@@ -1,0 +1,11 @@
+venv/
+models/
+temp/
+__pycache__/
+*.pyc
+config.yaml
+history.json
+.git/
+.gitignore
+.dockerignore
+README.md

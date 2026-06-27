@@ -1,0 +1,18 @@
+version: "3.8"
+
+services:
+  bili2note:
+    build: .
+    container_name: bili2note
+    ports:
+      - "5000:5000"
+    volumes:
+      # 挂载配置文件（首次运行会自动从模板创建）
+      - ./config.yaml:/app/config.yaml
+      # 持久化模型文件，避免每次重启重新下载
+      - ./models:/app/models
+      # 持久化历史记录
+      - ./history.json:/app/history.json
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai

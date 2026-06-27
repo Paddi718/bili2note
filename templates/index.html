@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音频笔记助手</title>
+    <style>
+        /* ============================================
+           简约高级 — Minimalist Premium Design v2
+           设计系统: 暖石色系 + 系统化 Design Tokens
+           ============================================ */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ---- Design Tokens ---- */
+        :root {
+            /* 色彩 — 暖石色系 */
+            --bg: #f5f5f4;
+            --surface: #ffffff;
+            --text: #1c1917;
+            --text-secondary: #78716c;
+            --text-tertiary: #a8a29e;
+            --border: #e7e5e4;
+            --border-light: #ededeb;
+            --border-subtle: #f0efed;
+            --accent: #292524;
+            --accent-hover: #1c1917;
+            --accent-subtle: #f5f5f4;
+            --accent-ring: rgba(41, 37, 36, 0.1);
+            --success: #3b7a5e;
+            --success-light: #eaf4f0;
+            --error: #b85c5c;
+            --error-light: #faf0f0;
+
+            /* 阴影 */
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.03);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.05);
+            --shadow-lg: 0 12px 36px rgba(0,0,0,0.07);
+
+            /* 圆角 */
+            --radius-sm: 8px;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+
+            /* 字体大小 — Major Third (1.25) */
+            --text-xs: 0.75rem;
+            --text-sm: 0.8125rem;
+            --text-base: 0.875rem;
+            --text-md: 0.9375rem;
+            --text-lg: 1.125rem;
+            --text-xl: 1.375rem;
+            --text-2xl: 1.75rem;
+            --text-3xl: 2.25rem;
+
+            /* 行高 */
+            --leading-tight: 1.25;
+            --leading-normal: 1.6;
+            --leading-relaxed: 1.8;
+            --leading-loose: 2;
+
+            /* 间距 — 4px 基准 */
+            --space-1: 0.25rem;
+            --space-2: 0.5rem;
+            --space-3: 0.75rem;
+            --space-4: 1rem;
+            --space-5: 1.25rem;
+            --space-6: 1.5rem;
+            --space-7: 1.75rem;
+            --space-8: 2rem;
+            --space-10: 2.5rem;
+            --space-12: 3rem;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            letter-spacing: -0.01em;
+            line-height: var(--leading-normal);
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* ============================================
+           左侧边栏
+           ============================================ */
+        .sidebar {
+            width: 384px;
+            min-width: 384px;
+            background: var(--surface);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 1px 0 3px rgba(0,0,0,0.02);
+        }
+
+        .sidebar-header {
+            padding: var(--space-7) var(--space-6) var(--space-6);
+            border-bottom: 1px solid var(--border-light);
+            background: var(--surface);
+            position: relative;
+        }
+
+        .sidebar-header h1 {
+            font-size: var(--text-lg);
+            font-weight: 650;
+            letter-spacing: -0.025em;
+            color: var(--text);
+            margin-bottom: 2px;
+        }
+
+        .sidebar-header p {
+            font-size: var(--text-sm);
+            color: var(--text-tertiary);
+            font-weight: 400;
+            letter-spacing: 0;
+            line-height: var(--leading-normal);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-6);
+        }
+
+        .section {
+            margin-bottom: var(--space-7);
+        }
+
+        .section-title {
+            font-size: var(--text-xs);
+            font-weight: 600;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: var(--space-3);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 上传区域 */
+        .upload-area {
+            border: 1.5px dashed var(--border);
+            border-radius: var(--radius-lg);
+            padding: var(--space-8) var(--space-6);
+            text-align: center;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            background: var(--bg);
+        }
+
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: var(--accent-subtle);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .upload-area.dragover {
+            border-color: var(--accent);
+            border-style: solid;
+            background: var(--accent-subtle);
+            transform: scale(1.02);
+            box-shadow: 0 0 0 4px var(--accent-ring), var(--shadow-md);
+        }
+
+        .upload-area .icon {
+            font-size: 32px;
+            margin-bottom: var(--space-3);
+            opacity: 0.7;
+        }
+
+        .upload-area .title {
+            font-size: var(--text-md);
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px;
+            letter-spacing: -0.01em;
+        }
+
+        .upload-area .subtitle {
+            font-size: var(--text-sm);
+            color: var(--text-tertiary);
+            line-height: var(--leading-normal);
+        }
+
+        .upload-area .file-info {
+            margin-top: var(--space-3);
+            padding: var(--space-3) var(--space-4);
+            background: var(--surface);
+            border-radius: var(--radius);
+            font-size: var(--text-base);
+            font-weight: 500;
+            color: var(--text);
+            display: none;
+            word-break: break-all;
+            border: 1px solid var(--border-light);
+        }
+
+        .upload-area.has-file .file-info {
+            display: block;
+        }
+
+        .upload-area.has-file .icon,
+        .upload-area.has-file .title,
+        .upload-area.has-file .subtitle {
+            display: none;
+        }
+
+        /* 分割文字 */
+        .divider-text {
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            margin: var(--space-4) 0;
+            color: var(--text-tertiary);
+            font-size: var(--text-xs);
+            font-weight: 500;
+            letter-spacing: 0.04em;
+        }
+
+        .divider-text::before,
+        .divider-text::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border-light);
+        }
+
+        /* 输入组 */
+        .input-group {
+            margin-bottom: var(--space-3);
+        }
+
+        .input-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: var(--text-sm);
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            letter-spacing: 0;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px var(--space-3);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-size: var(--text-base);
+            font-family: inherit;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            background: var(--bg);
+            color: var(--text);
+            letter-spacing: -0.01em;
+        }
+
+        .input-group input::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: var(--surface);
+            box-shadow: 0 0 0 3px var(--accent-ring);
+        }
+
+        /* ---- 按钮系统 ---- */
+        .btn {
+            padding: 10px var(--space-5);
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: var(--text-base);
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            letter-spacing: -0.01em;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #ffffff;
+            width: 100%;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: scale(0.98);
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.15);
+            transition: all 0.08s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-secondary {
+            background: var(--surface);
+            color: var(--text);
+            border: 1.5px solid var(--border);
+            width: 100%;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            border-color: var(--accent);
+            background: var(--accent-subtle);
+        }
+
+        .btn-secondary:active:not(:disabled) {
+            background: var(--border-light);
+            transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+            filter: grayscale(0.4);
+            pointer-events: none;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* 焦点指示器 — 可访问性 */
+        .btn:focus-visible,
+        .tab:focus-visible,
+        .history-item-actions .btn-icon:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* 核心 CTA 按钮增强 */
+        #btnProcess {
+            padding: 12px var(--space-5);
+            font-size: var(--text-md);
+            font-weight: 650;
+            letter-spacing: 0.01em;
+            border-radius: var(--radius);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        #btnProcess:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(41, 37, 36, 0.15);
+        }
+
+        /* 成功状态类 */
+        .btn-saved {
+            border-color: var(--success) !important;
+            color: var(--success) !important;
+            background: var(--success-light) !important;
+        }
+
+        /* 进度条 */
+        .progress-bar {
+            height: 3px;
+            background: var(--border-light);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: var(--space-4);
+            display: none;
+        }
+
+        .progress-bar.show {
+            display: block;
+        }
+
+        .progress-bar .progress {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #57534e);
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            border-radius: 3px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 进度条流光 */
+        .progress-bar .progress::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shimmer 2s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 200%; }
+        }
+
+        /* Loading */
+        .loading {
+            display: inline-block;
+            width: 15px;
+            height: 15px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #ffffff;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 分割线 */
+        .divider {
+            height: 1px;
+            background: var(--border-light);
+            opacity: 0.5;
+            margin: var(--space-5) 0 var(--space-6);
+        }
+
+        /* 配置区域容器 — 视觉降权 */
+        .config-section {
+            background: var(--bg);
+            border-radius: var(--radius);
+            padding: var(--space-5);
+            margin-top: var(--space-2);
+        }
+
+        .config-section .section-title {
+            margin-bottom: var(--space-3);
+        }
+
+        .config-section .input-group:last-of-type {
+            margin-bottom: var(--space-3);
+        }
+
+        /* 提示信息 */
+        .info-box {
+            background: var(--accent-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px var(--space-3);
+            font-size: var(--text-xs);
+            color: var(--text-secondary);
+            margin-top: var(--space-2);
+            line-height: var(--leading-normal);
+            letter-spacing: 0;
+        }
+
+        /* ============================================
+           右侧主内容区
+           ============================================ */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--bg);
+        }
+
+        .main-header {
+            padding: 0 var(--space-8);
+            height: 60px;
+            border-bottom: 1px solid var(--border-light);
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            gap: var(--space-6);
+        }
+
+        /* 标签切换 — 下划线风格 */
+        .tabs {
+            display: flex;
+            gap: 0;
+            height: 100%;
+        }
+
+        .tab {
+            padding: 0 var(--space-5);
+            height: 100%;
+            font-size: var(--text-base);
+            font-weight: 500;
+            font-family: inherit;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            background: transparent;
+            border-bottom: 2px solid transparent;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tab:hover {
+            color: var(--text);
+            background: transparent;
+        }
+
+        .tab.active {
+            color: var(--text);
+            font-weight: 600;
+            border-bottom-color: var(--accent);
+        }
+
+        .tab-action {
+            margin-left: auto;
+            display: flex;
+            gap: var(--space-2);
+            align-items: center;
+        }
+
+        .tab-action .btn {
+            padding: 7px var(--space-3);
+            font-size: var(--text-sm);
+            width: auto;
+            border-radius: 6px;
+        }
+
+        .tab-action .btn-primary {
+            width: auto;
+        }
+
+        .tab-action .btn-secondary {
+            width: auto;
+        }
+
+        /* 最重要操作 — 生成笔记 */
+        #btnGenerateNotes {
+            padding: 8px 18px;
+        }
+
+        #btnGenerateNotes:not(:disabled) {
+            animation: subtle-pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes subtle-pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(41, 37, 36, 0); }
+            50% { box-shadow: 0 0 0 4px var(--accent-ring); }
+        }
+
+        /* 标签内容 — 带淡入过渡 */
+        .tab-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--space-8);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.25s ease, visibility 0.25s ease;
+            position: absolute;
+            width: 100%;
+            pointer-events: none;
+        }
+
+        .tab-content.active {
+            opacity: 1;
+            visibility: visible;
+            position: relative;
+            pointer-events: auto;
+        }
+
+        /* 主内容区需要 relative 来定位 tab-content */
+        .main-content {
+            position: relative;
+        }
+
+        /* ============================================
+           转写文本
+           ============================================ */
+        .transcript-content {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .transcript-meta {
+            display: flex;
+            gap: var(--space-4);
+            margin-bottom: var(--space-5);
+            color: var(--text-tertiary);
+            font-size: var(--text-sm);
+            letter-spacing: 0;
+        }
+
+        .transcript-text {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: var(--space-7) var(--space-8);
+            line-height: var(--leading-relaxed);
+            font-size: var(--text-md);
+            border: 1px solid var(--border-light);
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: var(--text);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .transcript-text .timestamp {
+            color: var(--text-secondary);
+            font-weight: 500;
+            margin-right: var(--space-2);
+            font-size: var(--text-sm);
+        }
+
+        /* ============================================
+           笔记内容
+           ============================================ */
+        .notes-content {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .note-title {
+            font-size: var(--text-2xl);
+            font-weight: 700;
+            margin-bottom: var(--space-7);
+            color: var(--text);
+            letter-spacing: -0.025em;
+            line-height: var(--leading-tight);
+        }
+
+        .note-section {
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            padding: var(--space-6);
+            margin-bottom: var(--space-3);
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-sm);
+            transition: box-shadow 0.25s ease, transform 0.25s ease;
+        }
+
+        .note-section:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-1px);
+        }
+
+        .note-section h3 {
+            font-size: var(--text-md);
+            font-weight: 600;
+            margin-bottom: var(--space-3);
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: -0.01em;
+        }
+
+        .note-section h3::before {
+            content: '';
+            width: 3px;
+            height: 14px;
+            background: var(--accent);
+            border-radius: 4px;
+            flex-shrink: 0;
+            transition: height 0.25s ease;
+        }
+
+        .note-section:hover h3::before {
+            height: 18px;
+        }
+
+        .note-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .note-section li {
+            padding: 9px 0 9px 18px;
+            position: relative;
+            font-size: var(--text-base);
+            line-height: var(--leading-normal);
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-light);
+            letter-spacing: 0;
+        }
+
+        .note-section li:last-child {
+            border-bottom: none;
+            padding-bottom: 2px;
+        }
+
+        .note-section li::before {
+            content: '';
+            position: absolute;
+            left: 2px;
+            top: 17px;
+            width: 5px;
+            height: 5px;
+            background: var(--text-tertiary);
+            border-radius: 50%;
+        }
+
+        /* 关键词 */
+        .keywords {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+            margin-top: var(--space-6);
+        }
+
+        .keyword-tag {
+            padding: 6px var(--space-3);
+            background: var(--accent-subtle);
+            color: var(--text-secondary);
+            border-radius: 20px;
+            font-size: var(--text-sm);
+            font-weight: 500;
+            letter-spacing: 0;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .keyword-tag:hover {
+            background: var(--border);
+            color: var(--text);
+            transform: translateY(-1px);
+        }
+
+        /* ============================================
+           历史记录
+           ============================================ */
+        .history-content {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .history-item {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 18px 22px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            gap: var(--space-4);
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .history-item:hover {
+            border-color: var(--border);
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .history-item-icon {
+            font-size: 24px;
+            flex-shrink: 0;
+            opacity: 0.8;
+        }
+
+        .history-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .history-item-title {
+            font-size: var(--text-md);
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            letter-spacing: -0.01em;
+        }
+
+        .history-item-meta {
+            font-size: var(--text-xs);
+            color: var(--text-tertiary);
+            display: flex;
+            gap: var(--space-3);
+            letter-spacing: 0;
+        }
+
+        .history-item-actions {
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .history-item-actions .btn {
+            padding: 6px var(--space-3);
+            font-size: var(--text-xs);
+            width: auto;
+            border-radius: 6px;
+        }
+
+        .history-item-actions .btn-secondary {
+            border: 1px solid var(--border-light);
+        }
+
+        .history-item-actions .btn-icon {
+            padding: 6px 8px;
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: var(--text-sm);
+            transition: all 0.2s;
+            color: var(--text-tertiary);
+        }
+
+        .history-item-actions .btn-icon:hover {
+            border-color: var(--border);
+            color: var(--error);
+            background: var(--error-light);
+        }
+
+        /* ============================================
+           空状态
+           ============================================ */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            min-height: 300px;
+            color: var(--text-tertiary);
+            text-align: center;
+            padding: var(--space-10);
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: var(--space-5);
+            opacity: 0.5;
+            display: inline-block;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .empty-state h3 {
+            font-size: var(--text-lg);
+            font-weight: 600;
+            margin-bottom: var(--space-2);
+            color: var(--text);
+            letter-spacing: -0.01em;
+        }
+
+        .empty-state p {
+            font-size: var(--text-base);
+            max-width: 280px;
+            line-height: var(--leading-relaxed);
+            letter-spacing: 0;
+        }
+
+        /* ============================================
+           滚动条
+           ============================================ */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 6px;
+            border: 1px solid transparent;
+            background-clip: content-box;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-tertiary);
+            background-clip: content-box;
+        }
+
+        /* ============================================
+           响应式
+           ============================================ */
+        @media (max-width: 900px) {
+            .app-container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                height: auto;
+                max-height: 50vh;
+            }
+
+            .main-content {
+                height: 50vh;
+            }
+
+            .main-header {
+                padding: 0 var(--space-4);
+                overflow-x: auto;
+            }
+
+            .tab-content {
+                padding: var(--space-5) var(--space-4);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- 左侧边栏 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h1>音频笔记</h1>
+                <p>上传音频，自动转写并生成结构化笔记</p>
+            </div>
+
+            <div class="sidebar-content">
+                <div class="section">
+                    <div class="section-title">音频输入</div>
+
+                    <div class="upload-area" id="uploadArea">
+                        <div class="icon">📁</div>
+                        <div class="title">选择音频文件</div>
+                        <div class="subtitle">点击或拖拽上传 · mp3 / wav / m4a / flac</div>
+                        <div class="file-info" id="fileInfo"></div>
+                    </div>
+                    <input type="file" id="fileInput" accept="audio/*" style="display: none;">
+
+                    <div class="divider-text">或输入链接</div>
+
+                    <div class="input-group">
+                        <label>Bilibili 视频链接</label>
+                        <input type="text" id="bilibiliUrl" placeholder="粘贴 B 站视频链接或 BV 号…">
+                    </div>
+
+                    <button class="btn btn-primary" id="btnProcess" style="margin-top: 6px;">
+                        <span>开始转写</span>
+                    </button>
+
+                    <div class="progress-bar" id="progressBar">
+                        <div class="progress" id="progress"></div>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <div class="section config-section">
+                    <div class="section-title">模型配置</div>
+
+                    <div class="input-group">
+                        <label>API Base URL</label>
+                        <input type="text" id="apiBase" placeholder="https://api.deepseek.com/v1">
+                    </div>
+
+                    <div class="input-group">
+                        <label>API Key</label>
+                        <input type="password" id="apiKey" placeholder="输入 API Key">
+                    </div>
+
+                    <div class="input-group">
+                        <label>模型名称</label>
+                        <input type="text" id="modelName" placeholder="deepseek-chat">
+                    </div>
+
+                    <button class="btn btn-secondary" id="btnSaveConfig">保存配置</button>
+                    <div class="info-box">配置自动持久化，下次打开无需重新填写</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧主内容 -->
+        <div class="main-content">
+            <div class="main-header">
+                <div class="tabs">
+                    <button class="tab active" data-tab="transcript">转写文本</button>
+                    <button class="tab" data-tab="notes">笔记内容</button>
+                    <button class="tab" data-tab="history">历史记录</button>
+                </div>
+                <div class="tab-action">
+                    <button class="btn btn-secondary" id="btnSaveRecord" disabled>
+                        <span>保存记录</span>
+                    </button>
+                    <button class="btn btn-primary" id="btnGenerateNotes" disabled>
+                        <span>生成笔记</span>
+                    </button>
+                    <button class="btn btn-secondary" id="btnExportMd" disabled>
+                        <span>导出 MD</span>
+                    </button>
+                    <button class="btn btn-secondary" id="btnExportPdf" disabled>
+                        <span>导出 PDF</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 转写文本标签页 -->
+            <div class="tab-content active" id="tabTranscript">
+                <div class="transcript-content">
+                    <div class="empty-state" id="transcriptEmpty">
+                        <div class="icon">🎙️</div>
+                        <h3>暂无转写结果</h3>
+                        <p>上传音频文件或输入 Bilibili 链接，点击「开始转写」即可获取文字稿</p>
+                    </div>
+                    <div id="transcriptResult" style="display: none;">
+                        <div class="transcript-meta">
+                            <span id="transcriptTime"></span>
+                            <span id="transcriptDuration"></span>
+                        </div>
+                        <div class="transcript-text" id="transcriptText"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 笔记内容标签页 -->
+            <div class="tab-content" id="tabNotes">
+                <div class="notes-content">
+                    <div class="empty-state" id="notesEmpty">
+                        <div class="icon">📋</div>
+                        <h3>暂无笔记内容</h3>
+                        <p>转写完成后，点击右上角「生成笔记」由 AI 自动提炼要点</p>
+                    </div>
+                    <div id="notesResult" style="display: none;">
+                        <div class="note-title" id="noteTitleText">笔记标题</div>
+                        <div id="noteSections"></div>
+                        <div class="keywords" id="keywordsList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 历史记录标签页 -->
+            <div class="tab-content" id="tabHistory">
+                <div class="history-content">
+                    <div class="empty-state" id="historyEmpty">
+                        <div class="icon">📚</div>
+                        <h3>暂无历史记录</h3>
+                        <p>转写并保存后，记录会出现在这里</p>
+                    </div>
+                    <div id="historyList" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInfo = document.getElementById('fileInfo');
+        const bilibiliUrl = document.getElementById('bilibiliUrl');
+        const btnProcess = document.getElementById('btnProcess');
+        const progressBar = document.getElementById('progressBar');
+        const progress = document.getElementById('progress');
+
+        const apiBase = document.getElementById('apiBase');
+        const apiKey = document.getElementById('apiKey');
+        const modelName = document.getElementById('modelName');
+        const btnSaveConfig = document.getElementById('btnSaveConfig');
+
+        const btnGenerateNotes = document.getElementById('btnGenerateNotes');
+        const btnExportMd = document.getElementById('btnExportMd');
+        const btnExportPdf = document.getElementById('btnExportPdf');
+        const btnSaveRecord = document.getElementById('btnSaveRecord');
+
+        const transcriptEmpty = document.getElementById('transcriptEmpty');
+        const transcriptResult = document.getElementById('transcriptResult');
+        const transcriptText = document.getElementById('transcriptText');
+        const transcriptTime = document.getElementById('transcriptTime');
+
+        const notesEmpty = document.getElementById('notesEmpty');
+        const notesResult = document.getElementById('notesResult');
+        const noteTitleText = document.getElementById('noteTitleText');
+        const noteSections = document.getElementById('noteSections');
+        const keywordsList = document.getElementById('keywordsList');
+
+        const historyEmpty = document.getElementById('historyEmpty');
+        const historyList = document.getElementById('historyList');
+
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        let selectedFile = null;
+        let currentTranscript = '';
+        let currentNotesData = null;
+        let currentSource = '';
+
+        async function loadConfig() {
+            try {
+                const response = await fetch('/api/config');
+                const config = await response.json();
+                if (config.api_base) apiBase.value = config.api_base;
+                if (config.api_key) apiKey.value = config.api_key;
+                if (config.model) modelName.value = config.model;
+            } catch (e) {
+                console.error('加载配置失败:', e);
+            }
+        }
+
+        loadConfig();
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabId = tab.dataset.tab;
+                tabs.forEach(t => t.classList.remove('active'));
+                tabContents.forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('tab' + tabId.charAt(0).toUpperCase() + tabId.slice(1)).classList.add('active');
+            });
+        });
+
+        function switchTab(tabName) {
+            tabs.forEach(t => {
+                t.classList.toggle('active', t.dataset.tab === tabName);
+            });
+            tabContents.forEach(c => {
+                c.classList.toggle('active', c.id === 'tab' + tabName.charAt(0).toUpperCase() + tabName.slice(1));
+            });
+        }
+
+        uploadArea.addEventListener('click', () => fileInput.click());
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFile(files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            selectedFile = file;
+            fileInfo.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} MB`;
+            uploadArea.classList.add('has-file');
+            bilibiliUrl.value = '';
+        }
+
+        btnSaveConfig.addEventListener('click', async () => {
+            try {
+                await fetch('/api/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        api_base: apiBase.value,
+                        api_key: apiKey.value,
+                        model: modelName.value
+                    })
+                });
+                btnSaveConfig.textContent = '已保存';
+                btnSaveConfig.classList.add('btn-saved');
+                setTimeout(() => {
+                    btnSaveConfig.textContent = '保存配置';
+                    btnSaveConfig.classList.remove('btn-saved');
+                }, 1800);
+            } catch (e) {
+                alert('保存失败: ' + e.message);
+            }
+        });
+
+        btnProcess.addEventListener('click', async () => {
+            if (!selectedFile && !bilibiliUrl.value.trim()) {
+                alert('请上传文件或输入 Bilibili 链接');
+                return;
+            }
+
+            btnProcess.innerHTML = '<span class="loading"></span> 转写中…';
+            btnProcess.disabled = true;
+            progressBar.classList.add('show');
+            progress.style.width = '10%';
+
+            notesEmpty.style.display = 'flex';
+            notesResult.style.display = 'none';
+
+            try {
+                let formData = new FormData();
+
+                if (selectedFile) {
+                    formData.append('file', selectedFile);
+                } else if (bilibiliUrl.value.trim()) {
+                    formData.append('url', bilibiliUrl.value.trim());
+                }
+
+                progress.style.width = '30%';
+
+                const response = await fetch('/api/process', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                progress.style.width = '80%';
+
+                const result = await response.json();
+
+                if (result.success) {
+                    currentTranscript = result.transcript;
+
+                    transcriptText.textContent = currentTranscript;
+                    transcriptTime.textContent = new Date().toLocaleString('zh-CN');
+                    transcriptEmpty.style.display = 'none';
+                    transcriptResult.style.display = 'block';
+
+                    btnGenerateNotes.disabled = false;
+                    btnSaveRecord.disabled = false;
+                    currentSource = selectedFile ? selectedFile.name : (bilibiliUrl.value.trim() || '音频');
+
+                    switchTab('transcript');
+                } else {
+                    throw new Error(result.error);
+                }
+
+                progress.style.width = '100%';
+            } catch (e) {
+                alert('处理失败: ' + e.message);
+                console.error(e);
+            } finally {
+                btnProcess.innerHTML = '<span>开始转写</span>';
+                btnProcess.disabled = false;
+                setTimeout(() => {
+                    progressBar.classList.remove('show');
+                    progress.style.width = '0%';
+                }, 600);
+            }
+        });
+
+        btnGenerateNotes.addEventListener('click', async () => {
+            if (!apiBase.value.trim() || !apiKey.value.trim() || !modelName.value.trim()) {
+                alert('请先配置大模型参数');
+                return;
+            }
+
+            btnGenerateNotes.innerHTML = '<span class="loading"></span> 生成中…';
+            btnGenerateNotes.disabled = true;
+
+            try {
+                const response = await fetch('/api/summarize', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        transcript: currentTranscript,
+                        api_base: apiBase.value.trim(),
+                        api_key: apiKey.value.trim(),
+                        model: modelName.value.trim()
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    noteTitleText.textContent = result.title || '笔记';
+
+                    noteSections.innerHTML = '';
+                    (result.sections || []).forEach(section => {
+                        const sectionDiv = document.createElement('div');
+                        sectionDiv.className = 'note-section';
+
+                        const h3 = document.createElement('h3');
+                        h3.textContent = section.name || '内容';
+                        sectionDiv.appendChild(h3);
+
+                        const ul = document.createElement('ul');
+                        (section.items || []).forEach(item => {
+                            const li = document.createElement('li');
+                            li.textContent = item;
+                            ul.appendChild(li);
+                        });
+                        sectionDiv.appendChild(ul);
+
+                        noteSections.appendChild(sectionDiv);
+                    });
+
+                    keywordsList.innerHTML = '';
+                    (result.keywords || []).forEach(keyword => {
+                        const tag = document.createElement('span');
+                        tag.className = 'keyword-tag';
+                        tag.textContent = keyword;
+                        keywordsList.appendChild(tag);
+                    });
+
+                    notesEmpty.style.display = 'none';
+                    notesResult.style.display = 'block';
+
+                    currentNotesData = {
+                        title: result.title || '笔记',
+                        transcript: currentTranscript,
+                        sections: result.sections || [],
+                        keywords: result.keywords || []
+                    };
+
+                    btnExportMd.disabled = false;
+                    btnExportPdf.disabled = false;
+
+                    switchTab('notes');
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (e) {
+                alert('生成笔记失败: ' + e.message);
+                console.error(e);
+            } finally {
+                btnGenerateNotes.innerHTML = '<span>生成笔记</span>';
+                btnGenerateNotes.disabled = false;
+            }
+        });
+
+        async function exportFile(format) {
+            if (!currentNotesData) return;
+
+            const btn = format === 'md' ? btnExportMd : btnExportPdf;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<span class="loading"></span> 导出中…';
+            btn.disabled = true;
+
+            try {
+                const endpoint = format === 'md' ? '/api/export/md' : '/api/export/pdf';
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(currentNotesData)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || '导出失败');
+                }
+
+                const blob = await response.blob();
+                const contentDisposition = response.headers.get('Content-Disposition');
+                let filename = `audio_notes.${format}`;
+                if (contentDisposition) {
+                    const match = contentDisposition.match(/filename=(.+)/);
+                    if (match) filename = match[1];
+                }
+
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+
+            } catch (e) {
+                alert('导出失败: ' + e.message);
+                console.error(e);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        btnExportMd.addEventListener('click', () => exportFile('md'));
+        btnExportPdf.addEventListener('click', () => exportFile('pdf'));
+
+        // 保存记录
+        btnSaveRecord.addEventListener('click', async () => {
+            if (!currentTranscript) return;
+
+            const originalText = btnSaveRecord.innerHTML;
+            btnSaveRecord.innerHTML = '<span class="loading"></span> 保存中…';
+            btnSaveRecord.disabled = true;
+
+            try {
+                const response = await fetch('/api/history', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        transcript: currentTranscript,
+                        title: currentNotesData ? currentNotesData.title : '',
+                        notes: currentNotesData,
+                        source: currentSource
+                    })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    btnSaveRecord.innerHTML = '<span>已保存</span>';
+                    btnSaveRecord.classList.add('btn-saved');
+                    setTimeout(() => {
+                        btnSaveRecord.innerHTML = originalText;
+                        btnSaveRecord.disabled = false;
+                        btnSaveRecord.classList.remove('btn-saved');
+                    }, 1800);
+                } else {
+                    throw new Error(result.error);
+                }
+            } catch (e) {
+                alert('保存失败: ' + e.message);
+                btnSaveRecord.innerHTML = originalText;
+                btnSaveRecord.disabled = false;
+            }
+        });
+
+        // 加载历史记录
+        async function loadHistory() {
+            try {
+                const response = await fetch('/api/history');
+                const history = await response.json();
+
+                if (history.length === 0) {
+                    historyEmpty.style.display = 'flex';
+                    historyList.style.display = 'none';
+                    return;
+                }
+
+                historyEmpty.style.display = 'none';
+                historyList.style.display = 'block';
+                historyList.innerHTML = '';
+
+                history.forEach(item => {
+                    const div = document.createElement('div');
+                    div.className = 'history-item';
+                    div.innerHTML = `
+                        <div class="history-item-icon">${item.has_notes ? '📋' : '📝'}</div>
+                        <div class="history-item-info">
+                            <div class="history-item-title">${item.title || '未命名'}</div>
+                            <div class="history-item-meta">
+                                <span>${item.created_at}</span>
+                                ${item.source ? `<span>${item.source}</span>` : ''}
+                                ${item.has_notes ? '<span style="color: var(--success); font-weight: 500;">已生成笔记</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="history-item-actions">
+                            <button class="btn btn-secondary" onclick="viewHistory('${item.id}')">查看</button>
+                            <button class="btn-icon" onclick="deleteHistory('${item.id}')" title="删除">🗑</button>
+                        </div>
+                    `;
+                    historyList.appendChild(div);
+                });
+            } catch (e) {
+                console.error('加载历史记录失败:', e);
+            }
+        }
+
+        // 查看历史记录
+        window.viewHistory = async function(id) {
+            try {
+                const response = await fetch(`/api/history/${id}`);
+                const record = await response.json();
+
+                if (record.error) {
+                    alert(record.error);
+                    return;
+                }
+
+                currentTranscript = record.transcript || '';
+                currentSource = record.source || '';
+                currentNotesData = record.notes || null;
+
+                transcriptText.textContent = currentTranscript;
+                transcriptTime.textContent = record.created_at || '';
+                transcriptEmpty.style.display = 'none';
+                transcriptResult.style.display = 'block';
+
+                btnGenerateNotes.disabled = false;
+                btnSaveRecord.disabled = false;
+
+                if (currentNotesData && currentNotesData.sections) {
+                    noteTitleText.textContent = currentNotesData.title || '笔记';
+                    noteSections.innerHTML = '';
+                    (currentNotesData.sections || []).forEach(section => {
+                        const sectionDiv = document.createElement('div');
+                        sectionDiv.className = 'note-section';
+                        const h3 = document.createElement('h3');
+                        h3.textContent = section.name || '内容';
+                        sectionDiv.appendChild(h3);
+                        const ul = document.createElement('ul');
+                        (section.items || []).forEach(item => {
+                            const li = document.createElement('li');
+                            li.textContent = item;
+                            ul.appendChild(li);
+                        });
+                        sectionDiv.appendChild(ul);
+                        noteSections.appendChild(sectionDiv);
+                    });
+                    keywordsList.innerHTML = '';
+                    (currentNotesData.keywords || []).forEach(keyword => {
+                        const tag = document.createElement('span');
+                        tag.className = 'keyword-tag';
+                        tag.textContent = keyword;
+                        keywordsList.appendChild(tag);
+                    });
+                    notesEmpty.style.display = 'none';
+                    notesResult.style.display = 'block';
+                    btnExportMd.disabled = false;
+                    btnExportPdf.disabled = false;
+                } else {
+                    notesEmpty.style.display = 'flex';
+                    notesResult.style.display = 'none';
+                    btnExportMd.disabled = true;
+                    btnExportPdf.disabled = true;
+                }
+
+                switchTab('transcript');
+            } catch (e) {
+                alert('加载失败: ' + e.message);
+            }
+        };
+
+        // 删除历史记录
+        window.deleteHistory = async function(id) {
+            if (!confirm('确定删除这条记录吗？')) return;
+
+            try {
+                await fetch(`/api/history/${id}`, { method: 'DELETE' });
+                loadHistory();
+            } catch (e) {
+                alert('删除失败: ' + e.message);
+            }
+        };
+
+        // 切换到历史记录标签时加载列表
+        document.querySelector('[data-tab="history"]').addEventListener('click', loadHistory);
+    </script>
+</body>
+</html>

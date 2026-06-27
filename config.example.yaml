@@ -1,0 +1,32 @@
+# ==========================================
+# 音频笔记助手 - 配置文件
+# 复制此文件为 config.yaml 并填写你的配置
+# ==========================================
+
+# ---- 大模型 API 配置 ----
+# 支持所有 OpenAI 兼容接口（通义千问、DeepSeek、OpenAI、Ollama 等）
+
+# 通义千问 (阿里云百炼)
+llm_api_base: https://dashscope.aliyuncs.com/compatible-mode/v1
+llm_api_key: your-api-key-here
+llm_model: qwen3.6-flash
+
+# DeepSeek 示例 (取消注释以使用):
+# llm_api_base: https://api.deepseek.com/v1
+# llm_api_key: your-deepseek-key
+# llm_model: deepseek-chat
+
+# Ollama 本地模型示例:
+# llm_api_base: http://localhost:11434/v1
+# llm_api_key: ollama
+# llm_model: qwen2.5:7b
+
+# ---- ASR 模型配置 ----
+# SenseVoiceSmall 模型存放路径
+asr_model_dir: models/SenseVoiceSmall
+
+# 最大并发数
+asr_max_concurrent: 2
+
+# ---- 临时文件 ----
+temp_dir: temp

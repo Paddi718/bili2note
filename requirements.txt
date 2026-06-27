@@ -1,0 +1,27 @@
+# Web 框架
+flask>=2.0.0
+flask-cors
+gunicorn>=21.0.0
+
+# LLM API
+openai>=1.0.0
+
+# FunASR 本地语音识别
+funasr>=1.0.0
+torch
+torchaudio
+modelscope
+
+# 音频处理
+pydub
+numpy
+
+# Bilibili 下载
+yt-dlp
+
+# PDF 导出
+reportlab>=4.0.0
+
+# 工具
+tqdm
+pyyaml>=6.0
