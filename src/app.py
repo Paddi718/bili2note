@@ -38,6 +38,12 @@ CORS(app)
 
 asr_service = ASRService()
 
+# 预加载模型，消除首次请求的冷启动延迟（15-20s）
+print("[App] 预加载 ASR 模型...")
+asr_service._get_model()
+asr_service._get_vad_model()
+print("[App] 模型预加载完成")
+
 # 历史记录存储
 HISTORY_FILE = PROJECT_ROOT / os.environ.get("HISTORY_FILE", "history.json")
 

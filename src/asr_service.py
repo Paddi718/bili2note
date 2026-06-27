@@ -40,7 +40,15 @@ class ASRService:
         if self.model is not None:
             return self.model
 
+        import torch
         from funasr import AutoModel
+
+        # 限制每个 chunk 的线程数，避免多路并行时抢核
+        # 6路并行 × 2核 = 12线程，不会超抢 8-16 核 CPU
+        chunk_threads = max(1, (torch.get_num_threads() or 4) // max(1, self.settings.asr_max_concurrent // 2))
+        torch.set_num_threads(chunk_threads)
+        torch.set_num_interop_threads(chunk_threads)
+        print(f"[ASR] PyTorch 线程数: {chunk_threads} (并发 {self.settings.asr_max_concurrent})")
 
         model_dir = PROJECT_ROOT / self.settings.asr_model_dir
         model_dir = str(model_dir)
@@ -159,14 +167,18 @@ class ASRService:
         async with self._model_sem:
             model = self._get_model()
 
-        result = await asyncio.to_thread(
-            model.generate,
-            input=audio_path,
-            cache={},
-            language=language,
-            use_itn=True,
-            batch_size_s=60,
-        )
+        def _infer():
+            import torch
+            with torch.inference_mode():
+                return model.generate(
+                    input=audio_path,
+                    cache={},
+                    language=language,
+                    use_itn=True,
+                    batch_size_s=60,
+                )
+
+        result = await asyncio.to_thread(_infer)
 
         if not result or len(result) == 0:
             return ""
