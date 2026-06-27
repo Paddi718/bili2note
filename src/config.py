@@ -36,12 +36,12 @@ def save_config(config: dict) -> bool:
 
 
 def get_llm_config() -> dict:
-    """获取 LLM 配置"""
+    """获取 LLM 配置（环境变量优先）"""
     config = load_config()
     return {
-        "api_base": config.get("llm_api_base", ""),
-        "api_key": config.get("llm_api_key", ""),
-        "model": config.get("llm_model", ""),
+        "api_base": os.environ.get("LLM_API_BASE", config.get("llm_api_base", "")),
+        "api_key": os.environ.get("LLM_API_KEY", config.get("llm_api_key", "")),
+        "model": os.environ.get("LLM_MODEL", config.get("llm_model", "")),
     }
 
 
@@ -55,22 +55,34 @@ def set_llm_config(api_base: str, api_key: str, model: str) -> bool:
 
 
 class Settings:
-    """应用设置"""
+    """应用设置（环境变量优先）"""
 
     def __init__(self):
         config = load_config()
 
         # FunASR 模型配置
-        self.asr_model_dir = config.get("asr_model_dir", "models/SenseVoiceSmall")
-        self.asr_max_concurrent = config.get("asr_max_concurrent", 2)
+        self.asr_model_dir = os.environ.get(
+            "ASR_MODEL_DIR", config.get("asr_model_dir", "models/SenseVoiceSmall")
+        )
+        self.asr_max_concurrent = int(os.environ.get(
+            "ASR_MAX_CONCURRENT", config.get("asr_max_concurrent", 2)
+        ))
 
         # 临时文件目录
-        self.temp_dir = config.get("temp_dir", "temp")
+        self.temp_dir = os.environ.get(
+            "TEMP_DIR", config.get("temp_dir", "temp")
+        )
 
         # OpenAI 兼容 API 配置
-        self.llm_api_base = config.get("llm_api_base", "")
-        self.llm_api_key = config.get("llm_api_key", "")
-        self.llm_model = config.get("llm_model", "")
+        self.llm_api_base = os.environ.get(
+            "LLM_API_BASE", config.get("llm_api_base", "")
+        )
+        self.llm_api_key = os.environ.get(
+            "LLM_API_KEY", config.get("llm_api_key", "")
+        )
+        self.llm_model = os.environ.get(
+            "LLM_MODEL", config.get("llm_model", "")
+        )
 
 
 @lru_cache()

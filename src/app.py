@@ -39,7 +39,7 @@ CORS(app)
 asr_service = ASRService()
 
 # 历史记录存储
-HISTORY_FILE = PROJECT_ROOT / "history.json"
+HISTORY_FILE = PROJECT_ROOT / os.environ.get("HISTORY_FILE", "history.json")
 
 
 def load_history():
@@ -55,6 +55,7 @@ def load_history():
 
 def save_history(history):
     """保存历史记录"""
+    HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
     with open(HISTORY_FILE, "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False, indent=2)
 
@@ -243,13 +244,18 @@ def api_export_pdf():
         sections = data.get("sections", [])
         keywords = data.get("keywords", [])
         
-        # 注册中文字体
+        # 注册中文字体（跨平台路径）
         font_name = "Helvetica"
         font_paths = [
+            # Windows
             (r"C:\Windows\Fonts\msyh.ttc", "MSYH"),
             (r"C:\Windows\Fonts\simhei.ttf", "SimHei"),
             (r"C:\Windows\Fonts\simsun.ttc", "SimSun"),
-            (r"/usr/share/fonts/truetype/wqy/wqy-microhei.ttc", "WQYMicro"),
+            # Linux (Docker)
+            ("/usr/share/fonts/truetype/wqy/wqy-microhei.ttc", "WQYMicro"),
+            ("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc", "WQYZen"),
+            ("/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf", "Droid"),
+            ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "NotoCJK"),
         ]
         
         for path, name in font_paths:

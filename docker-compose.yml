@@ -1,18 +1,37 @@
 version: "3.8"
 
 services:
-  bili2note:
-    build: .
-    container_name: bili2note
+  audio-summary:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: audio-summary
     ports:
       - "5000:5000"
     volumes:
-      # 挂载配置文件（首次运行会自动从模板创建）
-      - ./config.yaml:/app/config.yaml
-      # 持久化模型文件，避免每次重启重新下载
+      # 模型持久化 — 避免每次重启重新下载（~500MB）
       - ./models:/app/models
-      # 持久化历史记录
-      - ./history.json:/app/history.json
-    restart: unless-stopped
+      # 配置文件
+      - ./config.yaml:/app/config.yaml
+      # 数据持久化（历史记录等）
+      - ./data:/app/data
+      # 临时文件
+      - audio_temp:/app/temp
     environment:
       - TZ=Asia/Shanghai
+      - PYTHONUNBUFFERED=1
+      - HISTORY_FILE=data/history.json
+      # LLM 配置（可通过环境变量覆盖 config.yaml）
+      # - LLM_API_BASE=https://dashscope.aliyuncs.com/compatible-mode/v1
+      # - LLM_API_KEY=sk-xxx
+      # - LLM_MODEL=qwen3.6-flash
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  audio_temp:

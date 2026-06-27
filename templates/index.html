@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>音频笔记助手</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23292524'/%3E%3Cpath d='M16 6a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-3 0v-8A1.5 1.5 0 0 1 16 6zM11 13a1 1 0 0 1 1 1v1.5a4 4 0 0 0 8 0V14a1 1 0 0 1 2 0v1.5a6 6 0 0 1-5 5.92V24h2a1 1 0 0 1 0 2h-6a1 1 0 0 1 0-2h2v-2.58A6 6 0 0 1 10 15.5V14a1 1 0 0 1 1-1z' fill='%23f5f5f4'/%3E%3C/svg%3E">
     <style>
         /* ============================================
            简约高级 — Minimalist Premium Design v2
@@ -496,9 +497,10 @@
             display: flex;
             align-items: center;
             gap: var(--space-6);
+            flex-shrink: 0;
         }
 
-        /* 标签切换 — 下划线风格 */
+        /* 标签切换 — 下划线风格 (增强版动画) */
         .tabs {
             display: flex;
             gap: 0;
@@ -513,7 +515,7 @@
             font-family: inherit;
             color: var(--text-secondary);
             cursor: pointer;
-            transition: all 0.2s;
+            transition: color 0.25s ease;
             border: none;
             background: transparent;
             border-bottom: 2px solid transparent;
@@ -521,6 +523,24 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            position: relative;
+        }
+
+        .tab::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1), left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: translateX(-50%);
+        }
+
+        .tab.active::after {
+            width: 100%;
         }
 
         .tab:hover {
@@ -531,7 +551,7 @@
         .tab.active {
             color: var(--text);
             font-weight: 600;
-            border-bottom-color: var(--accent);
+            border-bottom-color: transparent;
         }
 
         .tab-action {
@@ -570,29 +590,72 @@
             50% { box-shadow: 0 0 0 4px var(--accent-ring); }
         }
 
-        /* 标签内容 — 带淡入过渡 */
-        .tab-content {
+        /* ============================================
+           Tab 内容容器 — 解决「重影」问题的核心
+           所有 tab-content 统一使用 absolute 定位，
+           避免 active 切换时 position 变化导致的 reflow
+           ============================================ */
+        .tab-contents {
             flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tab-content {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
             overflow-y: auto;
             padding: var(--space-8);
             opacity: 0;
-            visibility: hidden;
-            transition: opacity 0.25s ease, visibility 0.25s ease;
-            position: absolute;
-            width: 100%;
+            transform: translateY(18px) scale(0.98);
+            transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
             pointer-events: none;
+            will-change: transform, opacity;
         }
 
         .tab-content.active {
             opacity: 1;
-            visibility: visible;
-            position: relative;
+            transform: translateY(0) scale(1);
             pointer-events: auto;
+            /* 不再切换为 position: relative — 始终 absolute */
         }
 
         /* 主内容区需要 relative 来定位 tab-content */
         .main-content {
             position: relative;
+        }
+
+        /* ============================================
+           空状态 ↔ 内容结果 平滑过渡
+           使用 max-height + opacity + transform 实现动画
+           ============================================ */
+        .content-fade {
+            max-height: 9999px;
+            opacity: 1;
+            transform: translateY(0);
+            transition: max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+                        opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                        transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                        padding 0.3s ease,
+                        margin 0.3s ease;
+            overflow: hidden;
+        }
+
+        .content-fade.state-hidden {
+            max-height: 0 !important;
+            min-height: 0 !important;
+            opacity: 0 !important;
+            transform: translateY(14px) !important;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            overflow: hidden !important;
+            pointer-events: none !important;
         }
 
         /* ============================================
@@ -762,8 +825,10 @@
             display: flex;
             align-items: center;
             gap: var(--space-4);
+            cursor: pointer;
             transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
             box-shadow: var(--shadow-sm);
+            user-select: none;
         }
 
         .history-item:hover {
@@ -1019,50 +1084,55 @@
                 </div>
             </div>
 
-            <!-- 转写文本标签页 -->
-            <div class="tab-content active" id="tabTranscript">
-                <div class="transcript-content">
-                    <div class="empty-state" id="transcriptEmpty">
-                        <div class="icon">🎙️</div>
-                        <h3>暂无转写结果</h3>
-                        <p>上传音频文件或输入 Bilibili 链接，点击「开始转写」即可获取文字稿</p>
-                    </div>
-                    <div id="transcriptResult" style="display: none;">
-                        <div class="transcript-meta">
-                            <span id="transcriptTime"></span>
-                            <span id="transcriptDuration"></span>
+            <!-- Tab 内容容器 wrapper（解决「重影」的核心结构） -->
+            <div class="tab-contents">
+
+                <!-- 转写文本标签页 -->
+                <div class="tab-content active" id="tabTranscript">
+                    <div class="transcript-content">
+                        <div class="empty-state content-fade" id="transcriptEmpty">
+                            <div class="icon">🎙️</div>
+                            <h3>暂无转写结果</h3>
+                            <p>上传音频文件或输入 Bilibili 链接，点击「开始转写」即可获取文字稿</p>
                         </div>
-                        <div class="transcript-text" id="transcriptText"></div>
+                        <div id="transcriptResult" class="content-fade state-hidden">
+                            <div class="transcript-meta">
+                                <span id="transcriptTime"></span>
+                                <span id="transcriptDuration"></span>
+                            </div>
+                            <div class="transcript-text" id="transcriptText"></div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- 笔记内容标签页 -->
-            <div class="tab-content" id="tabNotes">
-                <div class="notes-content">
-                    <div class="empty-state" id="notesEmpty">
-                        <div class="icon">📋</div>
-                        <h3>暂无笔记内容</h3>
-                        <p>转写完成后，点击右上角「生成笔记」由 AI 自动提炼要点</p>
-                    </div>
-                    <div id="notesResult" style="display: none;">
-                        <div class="note-title" id="noteTitleText">笔记标题</div>
-                        <div id="noteSections"></div>
-                        <div class="keywords" id="keywordsList"></div>
+                <!-- 笔记内容标签页 -->
+                <div class="tab-content" id="tabNotes">
+                    <div class="notes-content">
+                        <div class="empty-state content-fade" id="notesEmpty">
+                            <div class="icon">📋</div>
+                            <h3>暂无笔记内容</h3>
+                            <p>转写完成后，点击右上角「生成笔记」由 AI 自动提炼要点</p>
+                        </div>
+                        <div id="notesResult" class="content-fade state-hidden">
+                            <div class="note-title" id="noteTitleText">笔记标题</div>
+                            <div id="noteSections"></div>
+                            <div class="keywords" id="keywordsList"></div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- 历史记录标签页 -->
-            <div class="tab-content" id="tabHistory">
-                <div class="history-content">
-                    <div class="empty-state" id="historyEmpty">
-                        <div class="icon">📚</div>
-                        <h3>暂无历史记录</h3>
-                        <p>转写并保存后，记录会出现在这里</p>
+                <!-- 历史记录标签页 -->
+                <div class="tab-content" id="tabHistory">
+                    <div class="history-content">
+                        <div class="empty-state content-fade" id="historyEmpty">
+                            <div class="icon">📚</div>
+                            <h3>暂无历史记录</h3>
+                            <p>转写并保存后，记录会出现在这里</p>
+                        </div>
+                        <div id="historyList" class="content-fade state-hidden"></div>
                     </div>
-                    <div id="historyList" style="display: none;"></div>
                 </div>
+
             </div>
         </div>
     </div>
@@ -1200,8 +1270,8 @@
             progressBar.classList.add('show');
             progress.style.width = '10%';
 
-            notesEmpty.style.display = 'flex';
-            notesResult.style.display = 'none';
+            notesEmpty.classList.remove('state-hidden');
+            notesResult.classList.add('state-hidden');
 
             try {
                 let formData = new FormData();
@@ -1228,8 +1298,8 @@
 
                     transcriptText.textContent = currentTranscript;
                     transcriptTime.textContent = new Date().toLocaleString('zh-CN');
-                    transcriptEmpty.style.display = 'none';
-                    transcriptResult.style.display = 'block';
+                    transcriptEmpty.classList.add('state-hidden');
+                    transcriptResult.classList.remove('state-hidden');
 
                     btnGenerateNotes.disabled = false;
                     btnSaveRecord.disabled = false;
@@ -1308,8 +1378,8 @@
                         keywordsList.appendChild(tag);
                     });
 
-                    notesEmpty.style.display = 'none';
-                    notesResult.style.display = 'block';
+                    notesEmpty.classList.add('state-hidden');
+                    notesResult.classList.remove('state-hidden');
 
                     currentNotesData = {
                         title: result.title || '笔记',
@@ -1430,13 +1500,13 @@
                 const history = await response.json();
 
                 if (history.length === 0) {
-                    historyEmpty.style.display = 'flex';
-                    historyList.style.display = 'none';
+                    historyEmpty.classList.remove('state-hidden');
+                    historyList.classList.add('state-hidden');
                     return;
                 }
 
-                historyEmpty.style.display = 'none';
-                historyList.style.display = 'block';
+                historyEmpty.classList.add('state-hidden');
+                historyList.classList.remove('state-hidden');
                 historyList.innerHTML = '';
 
                 history.forEach(item => {
@@ -1453,10 +1523,11 @@
                             </div>
                         </div>
                         <div class="history-item-actions">
-                            <button class="btn btn-secondary" onclick="viewHistory('${item.id}')">查看</button>
-                            <button class="btn-icon" onclick="deleteHistory('${item.id}')" title="删除">🗑</button>
+                            <button class="btn-icon" onclick="event.stopPropagation(); deleteHistory('${item.id}')" title="删除">🗑</button>
                         </div>
                     `;
+                    // 点击整张卡片直接查看
+                    div.addEventListener('click', () => viewHistory(item.id));
                     historyList.appendChild(div);
                 });
             } catch (e) {
@@ -1481,8 +1552,8 @@
 
                 transcriptText.textContent = currentTranscript;
                 transcriptTime.textContent = record.created_at || '';
-                transcriptEmpty.style.display = 'none';
-                transcriptResult.style.display = 'block';
+                transcriptEmpty.classList.add('state-hidden');
+                transcriptResult.classList.remove('state-hidden');
 
                 btnGenerateNotes.disabled = false;
                 btnSaveRecord.disabled = false;
@@ -1512,13 +1583,13 @@
                         tag.textContent = keyword;
                         keywordsList.appendChild(tag);
                     });
-                    notesEmpty.style.display = 'none';
-                    notesResult.style.display = 'block';
+                    notesEmpty.classList.add('state-hidden');
+                    notesResult.classList.remove('state-hidden');
                     btnExportMd.disabled = false;
                     btnExportPdf.disabled = false;
                 } else {
-                    notesEmpty.style.display = 'flex';
-                    notesResult.style.display = 'none';
+                    notesEmpty.classList.remove('state-hidden');
+                    notesResult.classList.add('state-hidden');
                     btnExportMd.disabled = true;
                     btnExportPdf.disabled = true;
                 }

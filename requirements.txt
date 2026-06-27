@@ -18,6 +18,7 @@ numpy
 
 # Bilibili 下载
 yt-dlp
+requests
 
 # PDF 导出
 reportlab>=4.0.0
