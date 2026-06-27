@@ -123,6 +123,38 @@ def split_audio_by_duration(
     return chunks
 
 
+def extract_audio_slice(
+    audio_path: str,
+    start_sec: float,
+    end_sec: float,
+    output_path: str
+) -> str:
+    """
+    从音频文件中提取指定时间段，导出为 WAV
+
+    Args:
+        audio_path: 源音频路径
+        start_sec: 起始时间（秒）
+        end_sec: 结束时间（秒）
+        output_path: 输出 wav 文件路径
+
+    Returns:
+        输出文件路径
+    """
+    audio = AudioSegment.from_file(audio_path)
+    audio = audio.set_frame_rate(16000).set_channels(1)
+
+    start_ms = max(0, int(start_sec * 1000))
+    end_ms = min(len(audio), int(end_sec * 1000))
+
+    if end_ms - start_ms < 500:  # 跳过 < 0.5 秒的片段
+        return None
+
+    chunk = audio[start_ms:end_ms]
+    chunk.export(output_path, format="wav")
+    return output_path
+
+
 def clean_temp_files(pattern: str = "*"):
     """清理临时文件"""
     settings = get_settings()
